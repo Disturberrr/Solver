@@ -37,4 +37,4 @@ def test_small_text_is_read(px, color):
 
 def test_small_exam_is_blocked():
     data = frame(["Контрольная работа № 3", "1. Чему равно 15% от 240?"], 16, "#282828")
-    assert asyncio.run(Engine(None).screen(data, True))["status"] == "ok"
+    assert asyncio.run(Engine(None).screen(data, True))["status"] == "assessed"

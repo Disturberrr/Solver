@@ -163,6 +163,8 @@ class Engine:
         if safety.is_sensitive(full):
             return {"status": "private", "tasks": [], "message": "На экране личные данные — кадр удалён без анализа."}
         visible = "\n".join(without_own([l.text for l in lines]))
+        if safety.is_assessed(f"{title}\n{visible}"):
+            return ASSESSED_REPLY
         tasks = self._norm(ocr.group_problems(lines), im)
         out = {"status": "ok", "tasks": tasks, "message": ""}
         if not answers:
@@ -174,6 +176,8 @@ class Engine:
                 quick = await self._quick(f"{title}\n{fix_options(visible)}".strip(), picture)
         except EngineError as e:
             return {**out, "answers": [], "message": e.message}
+        if quick["assessed"]:
+            return ASSESSED_REPLY
         return {**out, "answers": quick["answers"]}
 
     @staticmethod

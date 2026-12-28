@@ -3,7 +3,7 @@ import { Controller, ExecutionContext, Get, Inject, Injectable, Module } from '@
 import { APP_FILTER, APP_GUARD, NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { hidePoweredBy, noSniff, frameguard, xssFilter, hsts } from 'helmet';
+import helmet from 'helmet';
 import { AuthController, AuthGuard, AuthService, Public, type AuthedRequest } from './auth.js';
 import { assertProductionConfig, config } from './config.js';
 import { Db } from './db.js';
@@ -49,12 +49,8 @@ class AppModule {}
 export async function createApp() {
   assertProductionConfig();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn', 'log'] });
-    app.use(hidePoweredBy());
-    app.use(noSniff());
-    app.use(frameguard());
-    app.use(xssFilter());
-    app.use(hsts());
-    app.set('trust proxy', config.trustProxy);
+  app.use(helmet());
+  app.set('trust proxy', config.trustProxy);
   app.useBodyParser('json', { limit: '100kb' });
   app.enableCors({ origin: config.corsOrigins.length ? config.corsOrigins : true, methods: ['GET', 'POST', 'PATCH', 'DELETE'], maxAge: 86_400 });
   app.enableShutdownHooks();

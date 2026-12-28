@@ -1,19 +1,15 @@
-
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "api": {
       "root": "backend/api/",
-      "runtime": "container",
+      "entrypoint": "Dockerfile",
+      "bindings": [{ "type": "service", "service": "engine", "format": "url", "env": "ENGINE_URL" }]
+    },
+    "engine": {
+      "root": "backend/ai-engine/",
       "entrypoint": "Dockerfile"
     }
   },
-  "rewrites": [
-    {
-      "source": "/v1/(.*)",
-      "destination": {
-        "service": "api"
-      }
-    }
-  ]
+  "rewrites": [{ "source": "/v1/(.*)", "destination": { "service": "api" } }]
 }
