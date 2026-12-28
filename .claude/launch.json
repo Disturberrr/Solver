@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "engine", "runtimeExecutable": "node", "runtimeArgs": ["scripts/dev.mjs", "engine"], "port": 8000 },
+    { "name": "api", "runtimeExecutable": "node", "runtimeArgs": ["scripts/dev.mjs", "api"], "port": 4000 },
+    { "name": "web", "runtimeExecutable": "node", "runtimeArgs": ["scripts/dev.mjs", "web"], "port": 8081 }
+  ]
+}

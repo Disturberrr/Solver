@@ -1,0 +1,9 @@
+sympy==1.14.0
+fastapi>=0.168,<1
+uvicorn[standard]
+httpx
+pillow
+python-multipart
+rapidocr==3.10.1
+onnxruntime
+pytest

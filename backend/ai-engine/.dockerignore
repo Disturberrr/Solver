@@ -1,0 +1,7 @@
+.env
+.venv
+.pytest_cache
+**/__pycache__
+set_key.py
+check_ai.py
+package-lock.json

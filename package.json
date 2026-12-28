@@ -1,0 +1,13 @@
+{
+  "name": "ai-math-solver",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "node scripts/dev.mjs engine api web",
+    "key": "node scripts/dev.mjs key",
+    "check:ai": "node scripts/dev.mjs check",
+    "test": "node scripts/test.mjs"
+  }
+}

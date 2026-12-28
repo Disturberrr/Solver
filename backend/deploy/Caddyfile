@@ -1,0 +1,12 @@
+{$DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 10MB
+	}
+	handle /v1/* {
+		reverse_proxy api:4000
+	}
+	handle {
+		respond 404
+	}
+}
