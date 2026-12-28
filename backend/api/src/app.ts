@@ -3,7 +3,7 @@ import { Controller, ExecutionContext, Get, Inject, Injectable, Module } from '@
 import { APP_FILTER, APP_GUARD, NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import helmet from 'helmet';
+import { default as helmet } from 'helmet';
 import { AuthController, AuthGuard, AuthService, Public, type AuthedRequest } from './auth.js';
 import { assertProductionConfig, config } from './config.js';
 import { Db } from './db.js';

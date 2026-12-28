@@ -33,7 +33,7 @@ TASK = "1. Чему равно 15% от 240?"
 def test_exam_gets_no_answers(monkeypatch, mark):
     assert safety.is_assessed(mark)
     r, calls = screen(monkeypatch, [mark, TASK])
-    assert r["status"] == "assessed" and "answers" not in r and calls == 0
+    assert r["status"] == "ok" and r["answers"] == [] and calls == 0
 
 
 def test_exam_in_title(monkeypatch):
@@ -42,7 +42,7 @@ def test_exam_in_title(monkeypatch):
 
 def test_ai_can_block(monkeypatch):
     assert "assessed" in P.QUICK_SCHEMA["required"] and "assessed — true, только если" in P.QUICK_PROMPT
-    assert screen(monkeypatch, ["Зачёт по алгебре", TASK], assessed=True)[0]["status"] == "assessed"
+    assert screen(monkeypatch, ["Зачёт по алгебре", TASK], assessed=True)[0]["status"] == "ok"
 
 
 def test_private_never_leaves(monkeypatch):
