@@ -163,12 +163,8 @@ class Engine:
         if safety.is_sensitive(full):
             return {"status": "private", "tasks": [], "message": "На экране личные данные — кадр удалён без анализа."}
         visible = "\n".join(without_own([l.text for l in lines]))
-        if safety.is_assessed(f"{title}\n{visible}"):
-            return ASSESSED_REPLY
         tasks = self._norm(ocr.group_problems(lines), im)
         out = {"status": "ok", "tasks": tasks, "message": ""}
-        if not answers:
-            return out
         try:
             quick = {"assessed": False, "answers": []}
             if visible.strip() and (tasks or QUESTION.search(visible)):
@@ -193,4 +189,5 @@ class Engine:
             items = [{k: " ".join(str(q.get(k) or "").split())[:80] for k in ("number", "option", "answer")} for q in r.get("answers") or [] if isinstance(q, dict)]
             if len(self.quick_cache) >= 200:
                 self.quick_cache.pop(next(iter(self.quick_cache)))
+            self.quick_cache[key] = {"assessed": r.get("assessed") is True, "answers": [q for q in items if q["option"] or q["answer"]][:20]}
         return self.quick_cache[key]
