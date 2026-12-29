@@ -43,7 +43,7 @@ export class SolutionsService {
     }
     const today = await this.db.one<{ n: number }>(`SELECT count(*)::int AS n FROM solutions WHERE user_id = $1 AND created_at > now() - interval '1 day'`, [userId]);
     if (today!.n >= config.dailyLimit) throw new AppError(429, 'daily_limit', 'Дневной лимит решений исчерпан. Он обновится завтра.');
-    const result = await this.cached(b.text);
+    const result = await this.cached(userId, b.text);
     const row = await this.db.one(
       `INSERT INTO solutions (id, user_id, client_id, question, search, subject, topic_title, source, result) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
        ON CONFLICT (user_id, client_id) DO UPDATE SET client_id = excluded.client_id RETURNING *`,
@@ -52,11 +52,11 @@ export class SolutionsService {
   }
 
   /** Кэшируются только уверенные решения; ключ — хеш текста, данных о пользователе в кэше нет. */
-  private async cached(question: string): Promise<Solution> {
+  private async cached(userId: string, question: string): Promise<Solution> {
     const key = createHash('sha256').update(`${CACHE_VERSION}|${question.replace(/\s+/g, ' ')}`).digest('hex');
     const hit = await this.db.one(`SELECT result FROM solution_cache WHERE key = $1 AND created_at > now() - interval '30 days'`, [key]);
     if (hit) return hit.result;
-    await this.spend();
+    await this.spend(userId);
     const r = await this.engine.solve(question);
     if (r.verified || r.confidence >= 0.8) {
       await this.db.query('INSERT INTO solution_cache (key, result) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET result = excluded.result, created_at = now()', [key, JSON.stringify(r)]);
@@ -98,8 +98,10 @@ export class SolutionsService {
     return { ...t, subjects };
   }
 
-  /** Общий расход на ИИ за сутки: защищает баланс, если сервером пользуется много людей. */
-  async spend() {
+  /** Расход на ИИ за сутки, личный и общий: защищает баланс от одного пользователя и от многих сразу. */
+  async spend(userId?: string) {
+    // фото, решение, подсказка и проверка — отдельные запросы, поэтому запас больше лимита решений
+    if (userId && await this.db.hit(`ai:${userId}`, 86_400) > config.dailyLimit * 3) throw new AppError(429, 'daily_limit', 'Дневной лимит запросов исчерпан. Попробуйте завтра.');
     if (!config.dailyTotal) return;
     const r = await this.db.one<{ n: number }>('INSERT INTO ai_usage (day, n) VALUES (current_date, 1) ON CONFLICT (day) DO UPDATE SET n = ai_usage.n + 1 RETURNING n');
     if (r!.n > config.dailyTotal) throw new AppError(429, 'daily_total', 'Сервер исчерпал дневной лимит запросов. Попробуйте завтра.');
@@ -148,9 +150,9 @@ export class SolutionsController {
   constructor(@Inject(SolutionsService) private s: SolutionsService, @Inject(EngineClient) private engine: EngineClient, @Inject(Db) private db: Db) {}
 
   @heavy @Post('recognize') @HttpCode(200) @Image()
-  async recognize(@UploadedFile() f: Express.Multer.File) {
+  async recognize(@UserId() u: string, @UploadedFile() f: Express.Multer.File) {
     const image = need(f);
-    await this.s.spend();
+    await this.s.spend(u);
     return this.engine.recognize(image);
   }
 
@@ -172,7 +174,7 @@ export class SolutionsController {
   async hint(@UserId() u: string, @Body() b: unknown) {
     const { text: t } = z.object({ text }).parse(b);
     await this.s.assertNotAssessed(u);
-    await this.s.spend();
+    await this.s.spend(u);
     return this.engine.hint(t);
   }
 
@@ -180,7 +182,7 @@ export class SolutionsController {
   async check(@UserId() u: string, @Body() b: unknown) {
     const { text: t, answer } = CheckBody.parse(b);
     await this.s.assertNotAssessed(u);
-    await this.s.spend();
+    await this.s.spend(u);
     return this.engine.check(t, answer);
   }
 

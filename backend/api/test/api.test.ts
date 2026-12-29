@@ -154,3 +154,18 @@ test('изображения и лимиты', async () => {
   for (let i = 0; i < 31; i++) last = (await call('POST', '/recognize', t, picture())).status;
   assert.equal(last, 429);
 });
+
+test('подбор пароля: попытки ограничены, смена гостевого профиля не помогает', async () => {
+  const owner = await guest(), email = 'victim@example.com', password = randomUUID();
+  await call('POST', '/auth/register', owner, { email, password });
+  const { AuthService } = await import('../src/auth.js'), auth = app.get(AuthService);
+  const from = (ip: string, p: string) => auth.login(undefined, email, p, ip).then(() => 200, (e: any) => e.getStatus());
+  const codes = [];
+  for (let i = 0; i < 11; i++) codes.push(await from('10.0.0.1', 'wrong' + i));
+  assert.deepEqual(codes, [...Array(10).fill(401), 429]);
+  assert.equal(await from('10.0.0.1', password), 429);
+  assert.equal(await from('10.0.0.2', password), 200); // владелец с другого адреса входит
+  let last = 0;
+  for (let i = 0; i < 12; i++) last = (await call('POST', '/auth/login', i % 2 ? owner : undefined, { email: `x${i}@example.com`, password: 'wrong' })).status;
+  assert.equal(last, 429);
+});

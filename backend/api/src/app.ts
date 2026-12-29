@@ -14,7 +14,8 @@ import { SolutionsController, SolutionsService } from './solutions.js';
 @Injectable()
 class UserThrottler extends ThrottlerGuard {
   protected async getTracker(req: Record<string, any>) {
-    return (req as AuthedRequest).userId ?? req.ip;
+    // вход и создание профилей считаем по адресу: иначе каждый новый гость получал бы свой запас попыток
+    return req.path.startsWith('/v1/auth/') ? req.ip : (req as AuthedRequest).userId ?? req.ip;
   }
 
   protected async shouldSkip(c: ExecutionContext) {

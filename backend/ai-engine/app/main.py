@@ -34,7 +34,9 @@ async def lifespan(app: FastAPI):
 
 
 def auth(x_engine_token: str = Header(default="")):
-    if settings().token and not hmac.compare_digest(x_engine_token.encode(), settings().token.encode()):
+    if not settings().token and not settings().require_token:
+        return  # запуск на своём компьютере
+    if not settings().token or not hmac.compare_digest(x_engine_token.encode(), settings().token.encode()):
         raise HTTPException(401)
 
 

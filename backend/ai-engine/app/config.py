@@ -19,6 +19,7 @@ def settings():
 
     class S:
         token = e("ENGINE_TOKEN", "")
+        require_token = e("REQUIRE_TOKEN", "0") == "1"
         provider = e("AI_PROVIDER", "auto")  # auto | deepseek | openai | gemini | nvidia | local | none
         deepseek_key = e("DEEPSEEK_API_KEY", "")
         deepseek_model = e("DEEPSEEK_MODEL", "deepseek-flash")

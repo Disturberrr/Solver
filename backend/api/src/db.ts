@@ -28,6 +28,7 @@ const MIGRATIONS = [
    CREATE TABLE solution_cache (key text PRIMARY KEY, result jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now());`,
   'CREATE TABLE ai_usage (day date PRIMARY KEY, n int NOT NULL)',
   'CREATE TABLE quick_usage (user_id uuid PRIMARY KEY, day date NOT NULL, n int NOT NULL)',
+  'CREATE TABLE rate (key text PRIMARY KEY, n int NOT NULL, since timestamptz NOT NULL DEFAULT now()); CREATE INDEX rate_since ON rate(since)',
 ];
 
 async function connect(): Promise<Driver> {
@@ -68,6 +69,16 @@ export class Db implements OnApplicationShutdown {
 
   async one<T = Row>(sql: string, params: unknown[] = []): Promise<T | undefined> {
     return (await this.query<T>(sql, params))[0];
+  }
+
+  /** Счётчик попыток за период. Лежит в базе: на Vercel серверов несколько, и общей памяти у них нет. */
+  async hit(key: string, seconds: number): Promise<number> {
+    if (Math.random() < 0.01) await this.query("DELETE FROM rate WHERE since < now() - interval '2 days'");
+    const r = await this.one<{ n: number }>(
+      `INSERT INTO rate (key, n) VALUES ($1, 1) ON CONFLICT (key) DO UPDATE SET
+         n = CASE WHEN rate.since < now() - $2::int * interval '1 second' THEN 1 ELSE rate.n + 1 END,
+         since = CASE WHEN rate.since < now() - $2::int * interval '1 second' THEN now() ELSE rate.since END RETURNING n`, [key, seconds]);
+    return r!.n;
   }
 
   onApplicationShutdown() {

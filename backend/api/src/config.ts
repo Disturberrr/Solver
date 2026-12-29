@@ -14,8 +14,8 @@ export const config = {
   // на Vercel адрес проекта приходит сам
   corsOrigins: (env.CORS_ORIGINS || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).split(',').map((s) => s.trim()).filter(Boolean),
   dailyLimit: Number(env.DAILY_LIMIT || 300),
-  /** Сколько запросов к ИИ в сутки разрешено всем пользователям вместе; 0 — без ограничения */
-  dailyTotal: Number(env.DAILY_LIMIT_TOTAL || 0),
+  /** Сколько запросов к ИИ в сутки разрешено всем пользователям вместе; 0 — без ограничения. Без настройки рабочий сервер ограничен, чтобы чужие запросы не съели баланс */
+  dailyTotal: Number(env.DAILY_LIMIT_TOTAL || (env.NODE_ENV === 'production' ? 3000 : 0)),
   trustProxy: Number(env.TRUST_PROXY || 0),
 };
 

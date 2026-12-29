@@ -256,3 +256,14 @@ def test_own_notification_is_not_an_exam():
     own = ["Подсказки отключены", "Похоже на оцениваемую работу. Во", "время контрольных и экзаменов", "подсказки отключены."]
     real = ["Контрольная работа № 3", "Осталось времени 12:40", "Экзамен идёт", "2x + 5 = 17"]
     assert without_own([*own, *real]) == real
+
+
+def test_server_without_token_is_closed(monkeypatch):
+    from fastapi import HTTPException
+    from app.main import auth
+    monkeypatch.setattr(S, "token", "")
+    monkeypatch.setattr(S, "require_token", False)
+    auth("")  # свой компьютер: токен не обязателен
+    monkeypatch.setattr(S, "require_token", True)
+    with pytest.raises(HTTPException):
+        auth("")

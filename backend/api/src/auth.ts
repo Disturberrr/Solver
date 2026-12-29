@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { Body, type CanActivate, Controller, createParamDecorator, Delete, type ExecutionContext, Get, HttpCode, Inject, Injectable, Patch, Post, SetMetadata } from '@nestjs/common';
+import { Body, type CanActivate, Controller, createParamDecorator, Delete, type ExecutionContext, Get, HttpCode, Inject, Injectable, Ip, Patch, Post, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -51,7 +51,8 @@ export class AuthService {
     return { token, user: await this.profile(userId) };
   }
 
-  async guest() {
+  async guest(ip: string) {
+    if (await this.db.hit(`guest:${sha(ip)}`, 3600) > 30) throw new AppError(429, 'rate_limited', 'Слишком много новых профилей. Попробуйте через час.');
     const id = randomUUID();
     await this.db.query('INSERT INTO users (id) VALUES ($1)', [id]);
     return this.session(id);
@@ -79,12 +80,22 @@ export class AuthService {
     return this.profile(userId);
   }
 
-  async login(guestId: string | undefined, email: string, password: string) {
+  /** Подбор пароля: считаем попытки по паре «почта и адрес», по адресу и по почте. Предел по почте высокий, чтобы чужой не мог закрыть вход владельцу. */
+  private async limitLogin(email: string, ip: string) {
+    const pair = `login:${sha(`${email}|${ip}`)}`;
+    const [a, b, c] = await Promise.all([this.db.hit(pair, 900), this.db.hit(`login-ip:${sha(ip)}`, 900), this.db.hit(`login-mail:${sha(email)}`, 3600)]);
+    if (a > 10 || b > 50 || c > 200) throw new AppError(429, 'login_limited', 'Слишком много попыток входа. Подождите 15 минут и попробуйте снова.');
+    return pair;
+  }
+
+  async login(guestId: string | undefined, email: string, password: string, ip: string) {
+    const attempts = await this.limitLogin(email, ip);
     const u = await this.db.one('SELECT id, password_hash FROM users WHERE email = $1', [email]);
     // при неизвестной почте считаем хеш впустую, чтобы время ответа не выдавало наличие аккаунта
     const [salt, want] = (u?.password_hash ?? `${'0'.repeat(32)}:${'0'.repeat(128)}`).split(':');
     const got = await scrypt(password, Buffer.from(salt, 'hex'), 64);
     if (!timingSafeEqual(got, Buffer.from(want, 'hex')) || !u) throw new AppError(401, 'bad_credentials', 'Неверная почта или пароль.');
+    await this.db.query('DELETE FROM rate WHERE key = $1', [attempts]);
     if (guestId && guestId !== u.id) {
       const guest = await this.db.one('SELECT email FROM users WHERE id = $1', [guestId]);
       if (guest && !guest.email) { // переносим решения гостя в аккаунт
@@ -102,7 +113,7 @@ export class AuthController {
 
   @Public() @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
   @Post('auth/guest')
-  guest() { return this.auth.guest(); }
+  guest(@Ip() ip: string) { return this.auth.guest(ip); }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('auth/register')
@@ -113,9 +124,9 @@ export class AuthController {
 
   @Public() @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('auth/login') @HttpCode(200)
-  login(@UserId() id: string | undefined, @Body() body: unknown) {
+  login(@UserId() id: string | undefined, @Body() body: unknown, @Ip() ip: string) {
     const b = Credentials.parse(body);
-    return this.auth.login(id, b.email, b.password);
+    return this.auth.login(id, b.email, b.password, ip);
   }
 
   @Post('auth/logout') @HttpCode(204)
