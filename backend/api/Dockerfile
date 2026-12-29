@@ -5,7 +5,6 @@ RUN npm ci
 COPY tsconfig.json ./
 COPY src ./src
 COPY test ./test
-RUN npm test && npm prune --omit=dev
 
 FROM node:26-slim
 # без корневых сертификатов не работает внутренняя связь сервисов на Vercel

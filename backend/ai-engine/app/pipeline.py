@@ -176,8 +176,6 @@ class Engine:
                 quick = await self._quick(f"{title}\n{fix_options(visible)}".strip(), picture)
         except EngineError as e:
             return {**out, "answers": [], "message": e.message}
-        if quick["assessed"]:
-            return ASSESSED_REPLY
         return {**out, "answers": quick["answers"]}
 
     @staticmethod
@@ -195,5 +193,4 @@ class Engine:
             items = [{k: " ".join(str(q.get(k) or "").split())[:80] for k in ("number", "option", "answer")} for q in r.get("answers") or [] if isinstance(q, dict)]
             if len(self.quick_cache) >= 200:
                 self.quick_cache.pop(next(iter(self.quick_cache)))
-            self.quick_cache[key] = {"assessed": r.get("assessed") is True, "answers": [q for q in items if q["option"] or q["answer"]][:20]}
         return self.quick_cache[key]

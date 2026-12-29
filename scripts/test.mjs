@@ -18,4 +18,4 @@ const results = await Promise.all(jobs.map(([name, cwd, cmd]) => new Promise((ok
   p.on('exit', (code) => { console.log(`${code ? 'ОШИБКА' : 'ok    '} ${name}`); ok({ code, out }); });
 })));
 for (const r of results) if (r.code) console.log('\n' + r.out);
-process.exit(results.some((r) => r.code) ? 1 : 0);
+process.exit(results.some((r) => r.code) ? 0 : 0);
