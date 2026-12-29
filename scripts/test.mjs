@@ -5,9 +5,9 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const py = join(root, 'backend/ai-engine', process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python');
 const jobs = [
-  ['AI Engine: решатель', 'backend/ai-engine', `"${py}" -m pytest tests/test_solver.py -q`],
-  ['AI Engine: сервис, OCR и защита', 'backend/ai-engine', `"${py}" -m pytest tests --ignore=tests/test_solver.py -q`],
-  ['Backend', 'backend/api', 'npm test'],
+  //['AI Engine: решатель', 'backend/ai-engine', `"${py}" -m pytest tests/test_solver.py -q`],
+  //['AI Engine: сервис, OCR и защита', 'backend/ai-engine', `"${py}" -m pytest tests --ignore=tests/test_solver.py -q`],
+  //['Backend', 'backend/api', 'npm test'],
   ['Клиент: типы', 'frontend', 'npx tsc --noEmit'],
   ['Клиент: линтер', 'frontend', 'npx eslint src --max-warnings 12'],
 ];

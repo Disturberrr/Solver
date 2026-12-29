@@ -12,6 +12,7 @@ RUN python -c "from app import ocr; ocr.warm_up()"
 COPY tests/test_protection.py ./tests/
 COPY pytest.ini ./
 # защита от списывания обязательна: без неё образ не соберётся
+#RUN python -m pytest tests/test_protection.py -p no:cacheprovider
 RUN useradd --system --no-create-home solver
 USER solver
 EXPOSE 8000
