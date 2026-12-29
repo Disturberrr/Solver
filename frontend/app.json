@@ -2,7 +2,7 @@
   "expo": {
     "name": "AI Math Solver",
     "slug": "ai-math-solver",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "aimathsolver",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.aimathsolver.app",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#0A7A69",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
