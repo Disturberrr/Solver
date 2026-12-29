@@ -5,10 +5,10 @@ from ..errors import EngineError
 from .base import Provider
 
 
-class NvidiaProvider(Provider):
-    """NVIDIA API Catalog (build.nvidia.com). Строгую схему принимают не все модели каталога,
+class ChatProvider(Provider):
+    """Общий код для сервисов с API chat/completions. Строгую схему принимают не все модели,
     поэтому схема дублируется в тексте, а поля ответа проверяются здесь."""
-    name = "nvidia"
+    name = "chat"
     think_limit = 50.0  # дольше ждать нельзя: приложение прерывает запрос через 90 секунд
     quick = {"chat_template_kwargs": {"enable_thinking": False}}  # как отключить рассуждение; None — запасного пути нет
 

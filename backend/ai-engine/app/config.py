@@ -20,7 +20,7 @@ def settings():
     class S:
         token = e("ENGINE_TOKEN", "")
         require_token = e("REQUIRE_TOKEN", "0") == "1"
-        provider = e("AI_PROVIDER", "auto")  # auto | deepseek | openai | gemini | nvidia | local | none
+        provider = e("AI_PROVIDER", "auto")  # auto | deepseek | openai | gemini | local | none
         deepseek_key = e("DEEPSEEK_API_KEY", "")
         deepseek_model = e("DEEPSEEK_MODEL", "deepseek-flash")
         deepseek_url = e("DEEPSEEK_BASE_URL", "https://api.deepseek.com").rstrip("/")
@@ -30,9 +30,6 @@ def settings():
         gemini_key = e("GEMINI_API_KEY", "")
         gemini_model = e("GEMINI_MODEL", "gemini-3.6-flash")
         gemini_url = e("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
-        nvidia_key = e("NVIDIA_API_KEY", "")
-        nvidia_model = e("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
-        nvidia_url = e("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
         local_model = e("LOCAL_AI_MODEL", "")
         local_url = e("LOCAL_AI_URL", "http://127.0.0.1:10100/inference/v1").rstrip("/")
         local_effort = e("LOCAL_AI_EFFORT", "none")

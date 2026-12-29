@@ -1,9 +1,9 @@
-from .nvidia import NvidiaProvider
+from .chat import ChatProvider
 
 
-class LocalProvider(NvidiaProvider):
+class LocalProvider(ChatProvider):
     """Модель на этом же компьютере (Magnitude, Ollama, LM Studio): ключ не нужен, задания никуда не уходят.
-    Малые модели чаще ошибаются в формате, поэтому берём ту же проверку схемы, что и для NVIDIA."""
+    Малые модели чаще ошибаются в формате, поэтому ответ проверяется общим кодом."""
     name = "local"
     think_limit = None
     quick = None

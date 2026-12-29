@@ -1,10 +1,10 @@
 from .base import QUICK_SCHEMA
-from .nvidia import NvidiaProvider
+from .chat import ChatProvider
 
 BRISK = {"reasoning_effort": "low"}
 
 
-class DeepSeekProvider(NvidiaProvider):
+class DeepSeekProvider(ChatProvider):
     """DeepSeek напрямую (platform.deepseek.com). Схему не принимает, только режим json_object:
     схема уходит в тексте, а поля ответа проверяет общий код."""
     name = "deepseek"

@@ -16,7 +16,7 @@ from app.own_text import without_own
 from app.providers.base import CHECK_SCHEMA
 from app.providers.deepseek import DeepSeekProvider
 from app.providers.local import LocalProvider
-from app.providers.nvidia import NvidiaProvider
+from app.providers.chat import ChatProvider
 from app.providers.openai import OpenAIProvider
 
 S = settings()
@@ -140,7 +140,7 @@ async def test_retry_on_temporary_failure():
 
 
 @pytest.mark.anyio
-async def test_nvidia_without_schema_support():
+async def test_chat_without_schema_support():
     """Модель отвергает response_format, рассуждает вслух и оборачивает JSON — ответ всё равно разбирается."""
     seen = []
 
@@ -150,16 +150,16 @@ async def test_nvidia_without_schema_support():
             return httpx.Response(400)
         return httpx.Response(200, json={"choices": [{"message": {"content": "<think>{…}</think>```json\n" + json.dumps(AI) + "\n```"}}]})
 
-    p = NvidiaProvider("k", "m", "https://n/v1", timeout=5, transport=httpx.MockTransport(nv))
+    p = ChatProvider("k", "m", "https://n/v1", timeout=5, transport=httpx.MockTransport(nv))
     for _ in range(2):
         r = await Engine(p).solve("Поезд прошёл 120 км за 2 ч. Найдите скорость")
-        assert r["short_answer"] == "60 км/ч" and r["verified"] and r["engine"] == "nvidia"
+        assert r["short_answer"] == "60 км/ч" and r["verified"] and r["engine"] == "chat"
     assert len(seen) == 3 and "check_expression" in seen[-1]["messages"][0]["content"]
 
 
 @pytest.mark.anyio
-async def test_nvidia_incomplete_answer_is_an_error():
-    p = NvidiaProvider("k", "m", "https://n/v1", timeout=5, transport=httpx.MockTransport(lambda q: httpx.Response(200, json={"choices": [{"message": {"content": '{"steps": []}'}}]})))
+async def test_chat_incomplete_answer_is_an_error():
+    p = ChatProvider("k", "m", "https://n/v1", timeout=5, transport=httpx.MockTransport(lambda q: httpx.Response(200, json={"choices": [{"message": {"content": '{"steps": []}'}}]})))
     with pytest.raises(EngineError) as e:
         await Engine(p).solve("Поезд прошёл 120 км за 2 ч. Найдите скорость")
     assert e.value.code == "ai_bad_response"
@@ -198,7 +198,7 @@ async def test_slow_model_is_not_retried():
 
 
 @pytest.mark.anyio
-async def test_nvidia_falls_back_to_quick_answer():
+async def test_chat_falls_back_to_quick_answer():
     seen = []
 
     def nv(q):
@@ -206,7 +206,7 @@ async def test_nvidia_falls_back_to_quick_answer():
         if "chat_template_kwargs" not in seen[-1]:
             raise httpx.ReadTimeout("slow", request=q)
         return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(AI)}}]})
-    p = NvidiaProvider("k", "m", "https://n/v1", timeout=5, transport=httpx.MockTransport(nv))
+    p = ChatProvider("k", "m", "https://n/v1", timeout=5, transport=httpx.MockTransport(nv))
     r = await Engine(p).solve("Поезд прошёл 120 км за 2 ч. Найдите скорость")
     assert len(seen) == 2 and r["short_answer"] == "60 км/ч" and r["confidence"] <= 0.4 and r["warnings"]
     await p.close()

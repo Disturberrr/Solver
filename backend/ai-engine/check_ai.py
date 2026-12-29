@@ -14,7 +14,7 @@ from app.providers.base import RECOGNIZE_PROMPT, RECOGNIZE_SCHEMA, SOLVE_PROMPT,
 async def main() -> int:
     p = create_provider()
     if not p:
-        print("Ключ не задан: заполните DEEPSEEK_API_KEY, NVIDIA_API_KEY, OPENAI_API_KEY или GEMINI_API_KEY в backend/ai-engine/.env")
+        print("Ключ не задан: заполните DEEPSEEK_API_KEY, OPENAI_API_KEY или GEMINI_API_KEY в backend/ai-engine/.env")
         return 1
     print(f"Провайдер: {p.name}, модель: {p.model}")
     im = Image.new("RGB", (640, 160), "white")
