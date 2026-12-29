@@ -26,6 +26,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -141,7 +142,12 @@ class ScreenCaptureService : Service() {
     unsettled = 0
     lastPrint = print
     val file = File(cacheDir, "screen-${System.currentTimeMillis()}.jpg")
-    FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+    try {
+      FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+    } catch (e: IOException) { // например, на телефоне кончилось место
+      file.delete()
+      return
+    }
     onFrame?.invoke(Uri.fromFile(file).toString()) ?: file.delete()
   }
 
@@ -240,19 +246,21 @@ class ScreenCaptureService : Service() {
     instance = null
     (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(ANSWER_ID)
     handler.removeCallbacksAndMessages(null)
+    display?.release()
+    // в том же потоке, что и захват: кадр, который сейчас читается, успеет закончиться
     handler.post {
+      reader?.close()
+      reader = null
       lastBitmap?.recycle()
       lastBitmap = null
+      cacheDir.listFiles { f -> f.name.startsWith("screen-") }?.forEach { it.delete() }
     }
-    display?.release()
-    reader?.close()
     projection?.let {
       it.unregisterCallback(projectionCallback)
       it.stop()
     }
     projection = null
     thread.quitSafely()
-    cacheDir.listFiles { f -> f.name.startsWith("screen-") }?.forEach { it.delete() }
     onStop?.invoke()
     super.onDestroy()
   }

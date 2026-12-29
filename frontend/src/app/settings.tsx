@@ -32,7 +32,7 @@ export default function Settings() {
         </Card>
         <Card style={{ paddingVertical: space.xs }}>
           <ListItem icon="server" title="Состояние сервиса" note={status} />
-          <ListItem icon="shield" title="Приватность" note="Фото не сохраняются: после распознавания остаётся только текст задания и решение. Кадры экрана анализируются на нашем сервере и сразу удаляются" />
+          <ListItem icon="shield" title="Приватность" note="Фото не сохраняются: после распознавания остаётся только текст задания и решение. Кадры экрана удаляются сразу после анализа. Для решения текст или снимок задания может отправляться сервису ИИ" />
           <ListItem icon="trash-2" danger title="Очистить историю" note="Сохранённые решения останутся" onPress={() => confirm({
             title: 'Очистить историю?', text: 'Все решения, кроме сохранённых, будут удалены без возможности восстановления.', confirm: 'Очистить', danger: true,
             run: () => api.clearHistory().then(() => { qc.invalidateQueries(); toast('История очищена'); }, (e) => toast(errorText(e), { icon: 'alert-circle' })),

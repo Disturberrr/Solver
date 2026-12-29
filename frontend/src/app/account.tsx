@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
@@ -6,14 +6,15 @@ import { toast } from '@/components/toast';
 import { Button, Chip, Header, inputStyle, Notice, Screen, Text } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { goBack } from '@/lib/nav';
+import { resetProfileData } from '@/lib/queries';
 import { space, useTheme } from '@/theme';
 
 export default function Account() {
-  const t = useTheme(), qc = useQueryClient();
+  const t = useTheme();
   const [mode, setMode] = useState<'register' | 'login'>('register'), [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const go = useMutation({
     mutationFn: () => (mode === 'login' ? api.login : api.register)(email.trim(), password),
-    onSuccess: () => { qc.clear(); toast(mode === 'login' ? 'Вы вошли' : 'Аккаунт создан'); goBack(); },
+    onSuccess: () => { void resetProfileData(); toast(mode === 'login' ? 'Вы вошли' : 'Аккаунт создан'); goBack(); },
   });
   const reg = mode === 'register';
   return (

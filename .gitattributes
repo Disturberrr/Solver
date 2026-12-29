@@ -1,0 +1,4 @@
+# Скрипты и Docker-файлы на сервере работают только с переводами строк LF
+*.sh text eol=lf
+Dockerfile text eol=lf
+Caddyfile text eol=lf

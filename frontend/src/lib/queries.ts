@@ -6,6 +6,12 @@ import type { Page, SolutionCard } from './types';
 // повторы выполняет сам api-клиент
 export const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 }, mutations: { retry: false } } });
 
+/** Смена профиля: открытые экраны загружаются заново, данные прежнего профиля не остаются. */
+export function resetProfileData() {
+  queryClient.removeQueries({ type: 'inactive' });
+  return queryClient.resetQueries();
+}
+
 export function useSolutions(p: { q?: string; subject?: string; saved?: boolean; limit?: number }) {
   return useInfiniteQuery({
     queryKey: ['solutions', p],

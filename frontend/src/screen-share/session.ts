@@ -49,11 +49,18 @@ export function setScreenPictures(on: boolean) {
   if (on && store.get().active) analyzeNow();
 }
 
+/** Показ остановлен: недосланный кадр отменяется и не попадёт в следующий показ. */
+function stop() {
+  store.set({ active: false, status: 'off', message: '', tasks: [], answers: [] });
+  current?.abort();
+}
+
 export async function startSession() {
   shown = '';
+  skips = 0;
   store.set({ status: 'starting', message: '', tasks: [], answers: [] });
   try {
-    const ok = await screenSource.start({ frame: analyze, beat, stop: () => store.set({ active: false, status: 'off', message: '', tasks: [], answers: [] }) });
+    const ok = await screenSource.start({ frame: analyze, beat, stop });
     store.set(ok ? { active: true, status: 'looking' } : { status: 'off', message: 'Доступ к экрану не предоставлен.' });
   } catch {
     store.set({ status: 'off', message: 'Не удалось начать демонстрацию. Попробуйте ещё раз или импортируйте скриншот.' });

@@ -85,6 +85,19 @@ test('история: поиск, фильтр, страницы, избранн
   assert.equal((await call('GET', '/stats', t)).body.total, 1);
 });
 
+test('две регистрации на одну почту сразу: одна проходит, вторая получает понятный ответ', async () => {
+  const body = { email: 'race@example.com', password: randomUUID() }, users = await Promise.all([guest(), guest()]);
+  const r = await Promise.all(users.map((t) => call('POST', '/auth/register', t, body)));
+  assert.deepEqual(r.map((x) => x.status).sort(), [201, 409]);
+});
+
+test('нулевой символ в тексте не ломает запросы', async () => {
+  const t = await guest();
+  assert.equal((await call('POST', '/solve', t, { text: 'x+7=9\0' })).body.question, 'x+7=9');
+  assert.equal((await call('GET', '/solutions?q=%00x', t)).body.items.length, 1);
+  assert.equal((await call('PATCH', '/me', t, { name: 'Ая\0' })).body.name, 'Ая');
+});
+
 test('аккаунт: регистрация, вход с переносом истории гостя, выход, удаление', async () => {
   const t = await guest(), email = 'User@Example.com', password = randomUUID();
   await call('POST', '/solve', t, { text: 'x=1' });

@@ -8,15 +8,15 @@ import { ListItem } from '@/components/list-item';
 import { toast } from '@/components/toast';
 import { Button, Card, Chip, Empty, inputStyle, Screen, Skeleton, Text } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
+import { resetProfileData } from '@/lib/queries';
 import { subjectOf } from '@/lib/subjects';
 import type { User } from '@/lib/types';
 import { font, space, useTheme } from '@/theme';
 
 export default function Profile() {
-  const t = useTheme(), qc = useQueryClient();
+  const t = useTheme();
   const me = useQuery({ queryKey: ['me'], queryFn: api.me });
   const stats = useQuery({ queryKey: ['stats'], queryFn: api.stats });
-  const reset = () => { qc.clear(); qc.invalidateQueries(); };
   const fail = (e: unknown) => toast(errorText(e), { icon: 'alert-circle' });
   if (me.isError) return <Screen edges="top"><Empty icon="wifi-off" title="Не удалось загрузить" text={errorText(me.error)} action={<Button title="Повторить" kind="secondary" onPress={() => me.refetch()} />} /></Screen>;
   const s = stats.data, max = Math.max(1, ...(s?.subjects.map((x) => x.count) ?? []));
@@ -48,8 +48,8 @@ export default function Profile() {
             ? <ListItem icon="mail" title={me.data.email} note="Решения доступны на всех ваших устройствах" />
             : <ListItem icon="user-plus" title="Создать аккаунт или войти" note="Чтобы не потерять решения при смене телефона" onPress={() => router.push('/account')} />}
           <ListItem icon="settings" title="Настройки" onPress={() => router.push('/settings')} />
-          {me.data?.email ? <ListItem icon="log-out" title="Выйти" onPress={() => confirm({ title: 'Выйти из аккаунта?', text: 'Решения останутся в аккаунте и вернутся после входа.', confirm: 'Выйти', run: () => api.logout().then(reset, fail) })} /> : null}
-          <ListItem icon="trash-2" danger title="Удалить профиль и данные" onPress={() => confirm({ title: 'Удалить профиль?', text: 'Все решения и данные профиля будут удалены с сервера без возможности восстановления.', confirm: 'Удалить', danger: true, run: () => api.deleteAccount().then(() => { reset(); toast('Профиль удалён'); }, fail) })} />
+          {me.data?.email ? <ListItem icon="log-out" title="Выйти" onPress={() => confirm({ title: 'Выйти из аккаунта?', text: 'Решения останутся в аккаунте и вернутся после входа.', confirm: 'Выйти', run: () => api.logout().then(resetProfileData, fail) })} /> : null}
+          <ListItem icon="trash-2" danger title="Удалить профиль и данные" onPress={() => confirm({ title: 'Удалить профиль?', text: 'Все решения и данные профиля будут удалены с сервера без возможности восстановления.', confirm: 'Удалить', danger: true, run: () => api.deleteAccount().then(() => { void resetProfileData(); toast('Профиль удалён'); }, fail) })} />
         </Card>
       </ScrollView>
     </Screen>

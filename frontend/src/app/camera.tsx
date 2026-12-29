@@ -48,6 +48,8 @@ function Live({ onFail }: { onFail: () => void }) {
   const [size, setSize] = useState({ width: 0, height: 0 }), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [torch, setTorch] = useState(false);
   const frame = useFrame(), flash = useSharedValue(0);
   const blink = useAnimatedStyle(() => ({ opacity: flash.get() }));
+  // при уходе с экрана камера выключается, после возврата ждём её готовности заново
+  useEffect(() => () => setReady(false), [focused]);
 
   const layout = (width: number, height: number) => {
     setSize({ width, height });

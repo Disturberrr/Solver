@@ -15,11 +15,13 @@ const heavy = Throttle({ default: { limit: 30, ttl: 60_000 } });
 const frames = Throttle({ default: { limit: 60, ttl: 60_000 } });
 const Image = () => UseInterceptors(FileInterceptor('image', { limits: { fileSize: 8 * 1024 * 1024, files: 1 } }));
 
-const text = z.string({ error: 'Введите задание.' }).trim().min(1, 'Введите задание.').max(4000, 'Слишком длинное задание: разбейте его на части.');
+// PostgreSQL не хранит нулевой символ, а он встречается в скопированном тексте
+const noNull = (s: string) => s.replaceAll('\0', '');
+const text = z.string({ error: 'Введите задание.' }).overwrite(noNull).trim().min(1, 'Введите задание.').max(4000, 'Слишком длинное задание: разбейте его на части.');
 const SolveBody = z.object({ text, clientId: z.uuid().optional(), source: z.enum(['camera', 'gallery', 'manual', 'screen']).default('manual') });
-const CheckBody = z.object({ text, answer: z.string().trim().min(1, 'Введите ответ.').max(500) });
+const CheckBody = z.object({ text, answer: z.string().overwrite(noNull).trim().min(1, 'Введите ответ.').max(500) });
 const ListQuery = z.object({
-  q: z.string().trim().max(200).optional(), subject: z.string().max(40).optional(), saved: z.enum(['true', 'false']).optional(),
+  q: z.string().overwrite(noNull).trim().max(200).optional(), subject: z.string().max(40).optional(), saved: z.enum(['true', 'false']).optional(),
   cursor: z.string().max(200).optional(), limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 const Id = z.uuid('Решение не найдено.');

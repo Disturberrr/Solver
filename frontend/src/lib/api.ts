@@ -25,11 +25,13 @@ export class ApiError extends Error {
 type Body = object | FormData | undefined;
 interface Options { auth?: boolean; timeout?: number; retries?: number; signal?: AbortSignal }
 
+const DEFAULT_TIMEOUT = 20_000;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function send(method: string, path: string, body: Body, token: string | null, o: Options): Promise<Response> {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), o.timeout ?? 20_000);
+  const abort = new AbortController(), limit = o.timeout ?? DEFAULT_TIMEOUT;
+  let late = false;
+  const timer = setTimeout(() => { late = true; abort.abort(); }, limit);
   const cancel = () => abort.abort();
   o.signal?.addEventListener('abort', cancel);
   if (o.signal?.aborted) cancel();
@@ -41,6 +43,10 @@ async function send(method: string, path: string, body: Body, token: string | nu
       headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body && !form ? { 'content-type': 'application/json' } : {}) },
       body: form ? body : body ? JSON.stringify(body) : undefined,
     });
+  } catch (e) {
+    // долгий запрос сам не повторяем: иначе вместо 90 секунд пользователь ждал бы почти пять минут
+    if (late && limit > DEFAULT_TIMEOUT) throw new ApiError('timeout', 'Сервер долго не отвечает. Попробуйте ещё раз.');
+    throw e;
   } finally {
     clearTimeout(timer);
     o.signal?.removeEventListener('abort', cancel);
@@ -93,7 +99,7 @@ async function imageForm(uri: string): Promise<FormData> {
 }
 
 export const api = {
-  health: () => request<Health>('GET', '/health', undefined, { auth: false, retries: 0, timeout: 6000 }),
+  health: () => request<Health>('GET', '/health', undefined, { auth: false, retries: 0 }),
   recognize: async (uri: string, signal?: AbortSignal) =>
     request<{ problems: Region[]; source: string; warnings: string[] }>('POST', '/recognize', await imageForm(uri), { timeout: 90_000, signal }),
   detect: async (uri: string, signal?: AbortSignal) =>

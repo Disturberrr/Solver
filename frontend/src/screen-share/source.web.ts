@@ -45,7 +45,12 @@ export const screenSource: ScreenSource = {
     handlers = on;
     stream.getVideoTracks()[0].addEventListener('ended', stop); // «Закрыть доступ» в самом браузере
     video = Object.assign(document.createElement('video'), { srcObject: stream, muted: true, playsInline: true });
-    await video.play();
+    try {
+      await video.play();
+    } catch (e) {
+      stop(); // не оставляем экран открытым, если показ не начался
+      throw e;
+    }
     if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
     setTimeout(() => grab(true), 500);
     timer = setInterval(() => { grab(); handlers?.beat(); }, INTERVAL);

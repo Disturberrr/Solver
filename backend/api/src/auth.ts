@@ -19,7 +19,7 @@ const Credentials = z.object({
   email: z.email('Проверьте адрес почты.').max(200).transform((s) => s.toLowerCase()),
   password: z.string().min(8, 'Пароль должен быть не короче 8 символов.').max(200),
 });
-const ProfilePatch = z.object({ name: z.string().trim().max(60).optional(), grade: z.number().int().min(1).max(12).nullable().optional() });
+const ProfilePatch = z.object({ name: z.string().overwrite((s) => s.replaceAll('\0', '')).trim().max(60).optional(), grade: z.number().int().min(1).max(12).nullable().optional() });
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -67,10 +67,15 @@ export class AuthService {
   async register(userId: string, email: string, password: string) {
     const me = await this.profile(userId);
     if (me.email) throw new AppError(409, 'already_registered', 'Этот профиль уже привязан к почте.');
-    if (await this.db.one('SELECT 1 FROM users WHERE email = $1', [email])) throw new AppError(409, 'email_taken', 'Аккаунт с этой почтой уже есть. Попробуйте войти.');
+    const taken = () => new AppError(409, 'email_taken', 'Аккаунт с этой почтой уже есть. Попробуйте войти.');
+    if (await this.db.one('SELECT 1 FROM users WHERE email = $1', [email])) throw taken();
     const salt = randomBytes(16);
     const hash = `${salt.toString('hex')}:${(await scrypt(password, salt, 64)).toString('hex')}`;
-    await this.db.query('UPDATE users SET email = $2, password_hash = $3 WHERE id = $1', [userId, email, hash]);
+    try {
+      await this.db.query('UPDATE users SET email = $2, password_hash = $3 WHERE id = $1', [userId, email, hash]);
+    } catch (e) {
+      throw (e as { code?: string }).code === '23505' ? taken() : e; // ту же почту только что занял другой запрос
+    }
     return this.profile(userId);
   }
 

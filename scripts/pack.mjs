@@ -1,6 +1,6 @@
-// Собирает сервер без ключей, баз и библиотек: builds/solver-server.tgz для VPS, с аргументом vercel — папку builds/vercel.
+// Собирает сервер для VPS без ключей, баз и библиотек: builds/solver-server.tgz. На Vercel сервер попадает через GitHub, архив там не нужен.
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..'), win = process.platform === 'win32', engine = join(root, 'backend/ai-engine');
@@ -18,16 +18,4 @@ const tar = run(win ? 'C:/Windows/System32/tar.exe' : 'tar', ['-czf', file, ...s
 if (tar.status !== 0) { console.error(tar.stderr); process.exit(1); }
 const names = run(win ? 'C:/Windows/System32/tar.exe' : 'tar', ['-tzf', file]).stdout.split(/\r?\n/);
 if (names.some((n) => /(^|\/)(\.env|\.data|node_modules|\.venv)(\/|$)/.test(n))) { rmSync(join(root, file)); console.error('В архив попало лишнее, он удалён.'); process.exit(1); }
-if (process.argv[2] === 'vercel') {
-  const dir = join(root, 'builds/vercel');
-  mkdirSync(dir, { recursive: true });
-  for (const n of readdirSync(dir)) if (n !== '.vercel') rmSync(join(dir, n), { recursive: true }); // .vercel — привязка к проекту
-  const out = run(win ? 'C:/Windows/System32/tar.exe' : 'tar', ['-xzf', join(root, file), '-C', dir]);
-  if (out.status !== 0) { console.error(out.stderr); process.exit(1); }
-  rmSync(join(dir, 'backend/deploy'), { recursive: true });
-  rmSync(join(root, file));
-  cpSync(join(root, 'backend/deploy/vercel.json'), join(dir, 'vercel.json'));
-  console.log('Готово: builds/vercel');
-  process.exit(0);
-}
 console.log(`Готово: ${file}, файлов: ${names.filter((n) => n && !n.endsWith('/')).length}`);

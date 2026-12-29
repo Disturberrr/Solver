@@ -1,18 +1,16 @@
 # Сервер на Vercel
 
-Проект `ai-math-solver`, адрес `https://ai-math-solver-beta.vercel.app`. Настройки хранятся в Vercel, база — в Neon.
+Проект `solver-backend`, адрес `https://solver-backend-red.vercel.app`. Код берётся из GitHub, настройки и ключи хранятся в Vercel, база — в Neon. Части сервера описаны в `vercel.json` в корне репозитория.
 
-Опубликовать изменения (после входа `vercel login`):
+Опубликовать изменения: закоммитить их в ветку `main`. Сборка начнётся сама и займёт около минуты. Автор коммита должен иметь доступ к команде в Vercel, иначе Vercel заблокирует публикацию.
 
-```powershell
-node "C:\Users\weezl\OneDrive\Desktop\Solver\scripts\pack.mjs" vercel
-```
+Проверить, что сервер работает (все значения должны быть `true`):
 
 ```powershell
-vercel deploy --prod --yes --cwd "C:\Users\weezl\OneDrive\Desktop\Solver\builds\vercel"
+curl.exe https://solver-backend-red.vercel.app/v1/health
 ```
 
-Если защита от списывания отключена, папка не соберётся. Лимиты `DAILY_LIMIT` и `DAILY_LIMIT_TOTAL` меняются в Settings → Environment Variables, затем нужна новая публикация.
+Если защита от списывания отключена, сборка не пройдёт. Лимиты `DAILY_LIMIT` и `DAILY_LIMIT_TOTAL` меняются в Settings → Environment Variables, затем нужна новая публикация (Redeploy).
 
 # Запуск на VPS
 
