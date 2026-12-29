@@ -1,31 +1,30 @@
 
-FROM node:24-slim AS build
-WORKDIR /srv
-
-COPY package.json package-lock.json ./
-RUN npm ci
-
-COPY tsconfig.json ./
-COPY src ./src
-
-# Компиляция TypeScript
-RUN npm run build
-
-FROM node:24-slim
-
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+FROM python:3.12-slim
 
 WORKDIR /srv
-ENV NODE_ENV=production
-ENV PORT=80
 
-COPY --from=build /srv/package.json ./
-COPY --from=build /srv/node_modules ./node_modules
-COPY --from=build /srv/dist/src ./dist/src
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PORT=8000
 
-USER node
-EXPOSE 80
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD ["node", "-e", "fetch('http://127.0.0.1:80/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+COPY requirements.txt constraints.txt ./
 
-CMD ["node", "dist/src/main.js"]
+RUN pip install --no-cache-dir -c constraints.txt -r requirements.txt
+
+COPY app ./app
+
+RUN useradd --system --no-create-home solver \
+    && chown -R solver:solver /srv
+
+USER solver
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+    CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+
+CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]
